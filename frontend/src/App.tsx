@@ -401,7 +401,6 @@ export default function App() {
         chats={chats}
         activeId={activeId}
         pendingChatId={pending?.chatId ?? null}
-        policies={policies}
         theme={theme}
         onSelect={selectChat}
         onNew={newChat}

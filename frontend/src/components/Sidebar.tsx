@@ -1,6 +1,4 @@
-import { Lock, LoaderCircle, MessageSquare, Moon, PanelLeftClose, Search, SquarePen, Sun, X } from 'lucide-react'
-import type { Policy } from '../lib/api'
-import { documentTitle, fileKind } from '../lib/answer'
+import { LoaderCircle, MessageSquare, Moon, PanelLeftClose, Search, SquarePen, Sun, X } from 'lucide-react'
 import type { Chat } from '../lib/storage'
 import { GomlLogo, GomlMark } from './Logo'
 
@@ -10,7 +8,6 @@ type Props = {
   chats: Chat[]
   activeId: string | null
   pendingChatId: string | null
-  policies: Policy[]
   theme: 'light' | 'dark'
   onSelect: (id: string) => void
   onNew: () => void
@@ -38,7 +35,7 @@ function groupChats(chats: Chat[]) {
 }
 
 export function Sidebar(props: Props) {
-  const { chats, activeId, pendingChatId, policies } = props
+  const { chats, activeId, pendingChatId } = props
   const groups = groupChats(chats)
   return (
     <aside className="sidebar" aria-label="Navigation">
@@ -95,20 +92,6 @@ export function Sidebar(props: Props) {
           ))
         )}
 
-        {policies.length > 0 && (
-          <div className="sb-group kb">
-            <div className="sb-heading" title="Documents are managed by your administrator">
-              <span>Company policies</span>
-              <Lock size={11} className="sb-lock" />
-            </div>
-            {policies.map((policy) => (
-              <div className="sb-doc" key={policy.id} title={policy.filename}>
-                <span className="doc-kind">{fileKind(policy.filename)}</span>
-                <span className="sb-doc-name">{documentTitle(policy.filename)}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </nav>
 
       <div className="sb-foot">
