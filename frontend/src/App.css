@@ -1212,7 +1212,7 @@
 .modules,
 .remix,
 .notice-card,
-.trace,
+.thinking,
 .skeleton {
   margin-left: 38px;
 }
@@ -2034,81 +2034,85 @@ ol.md-list > li::before {
   margin-top: 12px;
 }
 
-/* ---------- Thinking trace ---------- */
-.trace {
+/* ---------- Thinking ---------- */
+.thinking {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   overflow: hidden;
-  padding: 14px 14px 14px 16px;
+  padding: 12px 14px 14px 16px;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--inset);
 }
 
-.trace-scan {
+.thinking-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 5px);
+  grid-auto-rows: 5px;
+  gap: 2px;
+  color: var(--brand);
+}
+
+.thinking-grid span {
+  border-radius: 1.5px;
+  background: currentColor;
+  animation: think-cell 1.55s cubic-bezier(0.77, 0, 0.175, 1) infinite backwards;
+  will-change: opacity, transform;
+}
+
+.thinking-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thinking-label span {
+  display: inline-block;
+  animation: phrase-in 0.45s var(--ease) both;
+}
+
+.thinking-time {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.thinking-stop {
+  flex: none;
+  margin-left: 2px;
+}
+
+.thinking-track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1.5px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.thinking-track::after {
+  content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 134, 0, 0.08), transparent);
-  pointer-events: none;
-  animation: scan 2.4s ease-in-out infinite;
-}
-
-.trace ol {
-  position: relative;
-  display: grid;
-  flex: 1;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trace-step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-4);
-  font-size: 13.5px;
-  transition: color 0.3s;
-}
-
-.trace-step.done {
-  color: var(--text-3);
-}
-
-.trace-step.active {
-  color: var(--text);
-}
-
-.trace-icon {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line-2);
-  border-radius: 7px;
-  background: var(--surface-2);
-  transition: 0.3s;
-}
-
-.trace-step.done .trace-icon {
-  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
-  color: var(--ok);
-}
-
-.trace-step.active .trace-icon {
-  border-color: var(--brand-line);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  box-shadow: 0 0 0 4px rgba(255, 134, 0, 0.08);
-}
-
-.trace-stop {
-  position: relative;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
+  opacity: 0.6;
+  animation: think-sweep 2.3s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 }
 
 .skeleton {
@@ -2723,14 +2727,35 @@ ol.md-list > li::before {
   }
 }
 
-@keyframes scan {
+@keyframes think-cell {
+  0%,
+  100% {
+    opacity: 0.24;
+    transform: scale(0.72);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes think-sweep {
   from {
     transform: translateX(-100%);
   }
   to {
-    transform: translateX(260%);
+    transform: translateX(365%);
   }
 }
+
+@keyframes phrase-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+}
+
 
 @keyframes flash {
   0% {
@@ -2839,7 +2864,7 @@ ol.md-list > li::before {
   .modules,
   .remix,
   .notice-card,
-  .trace,
+  .thinking,
   .skeleton {
     margin-left: 0;
   }
@@ -2878,5 +2903,18 @@ ol.md-list > li::before {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+
+  .thinking-grid span {
+    opacity: 0.68;
+    transform: none;
+  }
+
+  .thinking-label span {
+    animation: none;
+  }
+
+  .thinking-track::after {
+    display: none;
   }
 }

@@ -1,49 +1,58 @@
-import { Check, Database, FileText, Layers, PenLine, ScanSearch, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
 import { useElapsed } from '../lib/hooks'
 import { GomlMark } from './Logo'
 
-// Mirrors the backend pipeline: embed the question, search the policies (and read any attachment),
-// keep the relevant passages, then generate a cited answer. The backend does not report progress,
-// so stages advance on a timer and the last one stays active until it replies.
-function stages(attachment: string | null) {
-  return [
-    { icon: ScanSearch, label: 'Understanding your question' },
-    ...(attachment ? [{ icon: FileText, label: `Reading ${attachment}` }] : []),
-    { icon: Database, label: 'Searching company policies' },
-    { icon: Layers, label: 'Ranking the most relevant passages' },
-    { icon: PenLine, label: 'Writing a cited answer' },
-  ].map((stage, index, all) => ({ ...stage, at: index === 0 ? 0 : 400 + (index / (all.length - 1)) * 2900 }))
+// A 3×3 field sweeping diagonally. Delays are set per cell so the wave reads as one
+// gesture rather than nine independent blinks. Matches the backend pipeline, which
+// does not report progress, so the copy advances on a timer and the last phrase holds.
+const CELLS = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12]
+
+const PHASES = [
+  { at: 0, label: 'Thinking' },
+  { at: 1.6, label: 'Reading the context' },
+  { at: 4.2, label: 'Connecting the details' },
+  { at: 7.4, label: 'Forming a response' },
+]
+
+function phase(seconds: number, attachment: string | null) {
+  if (attachment && seconds >= 1.6 && seconds < 4.2) return `Reading ${attachment}`
+  return PHASES.reduce((current, item) => (seconds >= item.at ? item : current), PHASES[0]).label
+}
+
+function formatElapsed(ms: number) {
+  const total = Math.max(0, ms) / 1000
+  const minutes = Math.floor(total / 60)
+  const seconds = (total % 60).toFixed(1)
+  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`
 }
 
 export function ThinkingTrace({ startedAt, attachment, onStop }: { startedAt: number; attachment: string | null; onStop: () => void }) {
   const elapsed = useElapsed(startedAt)
-  const list = stages(attachment)
-  const active = list.reduce((current, stage, index) => (elapsed >= stage.at ? index : current), 0)
+  const label = phase(elapsed / 1000, attachment)
   return (
-    <article className="turn assistant" aria-live="polite">
+    <article className="turn assistant">
       <header className="turn-meta">
         <span className="turn-avatar live">
           <GomlMark size={18} />
         </span>
         <span className="turn-name">goML Assistant</span>
-        <span className="turn-dim mono">{(elapsed / 1000).toFixed(1)}s</span>
       </header>
-      <div className="trace">
-        <div className="trace-scan" aria-hidden="true" />
-        <ol>
-          {list.map(({ icon: Icon, label }, index) => {
-            const state = index < active ? 'done' : index === active ? 'active' : 'todo'
-            return (
-              <li key={label} className={`trace-step ${state}`}>
-                <span className="trace-icon">{state === 'done' ? <Check size={13} /> : <Icon size={13} />}</span>
-                <span className={state === 'active' ? 'shimmer-text' : undefined}>{label}</span>
-              </li>
-            )
-          })}
-        </ol>
-        <button type="button" className="ghost-btn trace-stop" onClick={onStop}>
-          <Square size={11} fill="currentColor" /> Stop
+      <div className="thinking" role="status" aria-label={`${label}, in progress`}>
+        <span className="thinking-grid" aria-hidden="true">
+          {CELLS.map((delay) => (
+            <span key={delay} style={{ animationDelay: `${delay}s` }} />
+          ))}
+        </span>
+        <span className="thinking-label">
+          <span key={label}>{label}</span>
+        </span>
+        <span className="thinking-time mono" aria-hidden="true">
+          {formatElapsed(elapsed)}
+        </span>
+        <button type="button" className="ghost-btn thinking-stop" onClick={onStop}>
+          <Square size={10} fill="currentColor" /> Stop
         </button>
+        <span className="thinking-track" aria-hidden="true" />
       </div>
       <div className="skeleton" aria-hidden="true">
         <span style={{ width: '92%' }} />
