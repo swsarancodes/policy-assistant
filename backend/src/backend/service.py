@@ -171,6 +171,39 @@ def attachment_passages(filename: str, raw: bytes, query_vector: list[float]) ->
     return [{"document_id": "attachment", "filename": filename, "page": page, "content": text, "source": "attachment"} for page, text in pieces]
 
 
+NOT_FOUND = "I couldn't find enough information in the provided documents to answer that."
+NO_MATCH = "NO_POLICY_MATCH"
+CHAT_PROMPT = (
+    "You are the company's policy assistant. The user's message did not match any policy document. "
+    "If it is a greeting, small talk, a question about what you can do, or a general question that does not concern this "
+    "company's own rules, benefits or processes, reply briefly and helpfully in plain text (one to three sentences). "
+    "When the user greets you or asks what you can do, say you answer questions about company policies such as leave, "
+    "travel, reimbursement and benefits, with citations to the source documents, and invite a question. "
+    "Never state or guess any company-specific policy, number, deadline or rule. "
+    f"If the message asks about this company's policies or internal processes, reply with exactly {NO_MATCH} and nothing else."
+)
+
+
+def converse(system: str, content: str, max_tokens: int) -> str:
+    response = bedrock().converse(modelId=os.getenv("BEDROCK_MODEL_ID", "us.amazon.ergo-1.0"),
+        system=[{"text": system}],
+        messages=[{"role": "user", "content": [{"text": content}]}],
+        # Ergo rejects the temperature field; omit it for portability across the configured model.
+        inferenceConfig={"maxTokens": max_tokens})
+    if response.get("stopReason") != "end_turn":
+        log.warning("Bedrock stopped early: %s (usage %s)", response.get("stopReason"), response.get("usage"))
+        raise ValueError("Model did not finish producing an answer")
+    return "\n".join(block["text"] for block in response["output"]["message"]["content"] if "text" in block).strip()
+
+
+def conversational(question: str) -> dict:
+    """Reply to greetings and general questions. Nothing here is grounded, so it carries no citations."""
+    text = converse(CHAT_PROMPT, question, 400)
+    if not text or NO_MATCH in text:
+        return {"answer": NOT_FOUND, "citations": []}
+    return {"answer": text, "citations": [], "general": True}
+
+
 def answer(question: str, attachment: tuple[str, bytes] | None = None) -> dict:
     with connection() as conn:
         indexed = conn.execute("SELECT EXISTS (SELECT 1 FROM policy_assistant.chunks) AS found").fetchone()["found"]
@@ -188,25 +221,17 @@ def answer(question: str, attachment: tuple[str, bytes] | None = None) -> dict:
     if attachment is not None:
         rows += attachment_passages(*attachment, vector)
     if not rows:
-        return {"answer": "I couldn't find relevant information in the company policies.", "citations": []}
+        return conversational(question)
     sources = "\n\n".join(
         f"[{i}] {'Attached document' if r['source'] == 'attachment' else 'Policy document'}: {r['filename']}; Page: {r['page'] or 'not available'}\n{r['content']}"
         for i, r in enumerate(rows, 1))
-    response = bedrock().converse(modelId=os.getenv("BEDROCK_MODEL_ID", "us.amazon.ergo-1.0"),
-        system=[{"text": SYSTEM_PROMPT}],
-        messages=[{"role": "user", "content": [{"text": f"Question: {question}\n\nExcerpts:\n{sources}"}]}],
-        # Ergo rejects the temperature field; omit it for portability across the configured model.
-        inferenceConfig={"maxTokens": 3000})
-    if response.get("stopReason") != "end_turn":
-        log.warning("Bedrock stopped early: %s (usage %s)", response.get("stopReason"), response.get("usage"))
-        raise ValueError("Model did not finish producing an answer")
-    text = "\n".join(block["text"] for block in response["output"]["message"]["content"] if "text" in block).strip()
+    text = converse(SYSTEM_PROMPT, f"Question: {question}\n\nExcerpts:\n{sources}", 3000)
     references = [int(n) for n in re.findall(r"\[(\d+)\]", text)]
     if not text or any(n < 1 or n > len(rows) for n in references):
         raise ValueError("Model returned invalid citations")
     if not references:
         # No generated assertion is returned without source references.
-        return {"answer": "I couldn't find enough information in the provided documents to answer that.", "citations": []}
+        return conversational(question)
     citations = [{"number": i, "document_id": str(rows[i-1]["document_id"]), "filename": rows[i-1]["filename"],
                   "page": rows[i-1]["page"], "excerpt": rows[i-1]["content"], "source": rows[i-1]["source"]} for i in sorted(set(references))]
     return {"answer": text, "citations": citations}

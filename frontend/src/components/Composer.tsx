@@ -46,7 +46,6 @@ export function Composer(props: Props) {
 
   return (
     <form className={`composer ${variant}`} onSubmit={submit}>
-      <div className="composer-glow" aria-hidden="true" />
       {attachment && (
         <div className="attach-row">
           <div className="attach-chip">

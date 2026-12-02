@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -41,11 +41,4 @@ export function useElapsed(startedAt: number) {
     return () => clearInterval(timer)
   }, [startedAt])
   return elapsed
-}
-
-/** Tracks the pointer inside an element through CSS variables for spotlight hover effects. */
-export function spotlight(event: PointerEvent<HTMLElement>) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-  event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`)
 }

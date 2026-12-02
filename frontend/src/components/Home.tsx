@@ -1,14 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowUpRight, CalendarDays, HeartPulse, Laptop, Paperclip, Plane } from 'lucide-react'
 import type { Policy } from '../lib/api'
-import { spotlight } from '../lib/hooks'
 import { GomlMark } from './Logo'
 
 const SUGGESTIONS = [
-  { icon: CalendarDays, title: 'Time off', prompt: 'How does our leave policy work?' },
-  { icon: Plane, title: 'Travel', prompt: 'What are our travel guidelines?' },
-  { icon: HeartPulse, title: 'Benefits', prompt: 'Where can I find information about benefits?' },
-  { icon: Laptop, title: 'Devices & security', prompt: 'What are the rules for using company devices?' },
+  { icon: CalendarDays, label: 'Leave policy', prompt: 'How does our leave policy work?' },
+  { icon: Plane, label: 'Travel guidelines', prompt: 'What are our travel guidelines?' },
+  { icon: HeartPulse, label: 'Benefits', prompt: 'Where can I find information about benefits?' },
+  { icon: Laptop, label: 'Device rules', prompt: 'What are the rules for using company devices?' },
 ]
 
 function greeting() {
@@ -50,47 +49,29 @@ export function Home({ policies, connected, composer, onPick, onAttach }: Props)
   return (
     <div className="home">
       <Orbit policies={policies} />
-      <div className="home-eyebrow">
-        <span className="corner" aria-hidden="true" />
-        goML policy assistant
-      </div>
       <h1 className="home-title">
         <span className="greet">{greeting()}.</span>
         <span className="ask">What can I find for you?</span>
       </h1>
-      <p className="home-sub">Grounded answers from your company policies. Every claim links back to the passage it came from.</p>
       <div className="home-composer">{composer}</div>
       {connected && policies.length === 0 ? (
-        <button type="button" className="empty-kb" onClick={onAttach} onPointerMove={spotlight}>
+        <button type="button" className="empty-kb" onClick={onAttach}>
           <span className="empty-kb-icon">
-            <Paperclip size={18} />
+            <Paperclip size={16} />
           </span>
           <span>
-            <strong>Company policies are being prepared</strong>
-            <small>Meanwhile, attach a PDF, DOCX, TXT or Markdown file and ask about it. Files are used for your question only.</small>
+            <strong>The policy library is being prepared</strong>
+            <small>Meanwhile, attach a file and ask about it.</small>
           </span>
           <ArrowUpRight size={16} />
         </button>
       ) : (
         <div className="suggestions">
-          {SUGGESTIONS.map(({ icon: Icon, title, prompt }, index) => (
-            <button
-              type="button"
-              key={prompt}
-              className="suggestion"
-              onClick={() => onPick(prompt)}
-              onPointerMove={spotlight}
-              disabled={!ready}
-              style={{ animationDelay: `${120 + index * 60}ms` }}
-            >
-              <span className="suggestion-icon">
-                <Icon size={16} />
-              </span>
-              <span className="suggestion-copy">
-                <small>{title}</small>
-                <span>{prompt}</span>
-              </span>
-              <ArrowUpRight size={15} className="suggestion-go" />
+          {SUGGESTIONS.map(({ icon: Icon, label, prompt }) => (
+            <button type="button" key={prompt} className="suggestion" onClick={() => onPick(prompt)} disabled={!ready}>
+              <Icon size={16} className="suggestion-icon" />
+              <span className="suggestion-label">{label}</span>
+              <ArrowUpRight size={16} className="suggestion-go" />
             </button>
           ))}
         </div>

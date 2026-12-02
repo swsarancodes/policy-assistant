@@ -55,7 +55,7 @@ export default function App() {
   useEffect(() => saveChats(chats), [chats])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#09090b' : '#fbfbfa')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121213' : '#fafafa')
     writePref('goml.theme', theme)
   }, [theme])
   useEffect(() => writePref('goml.sidebar', sidebarOpen ? 'open' : 'collapsed'), [sidebarOpen])
@@ -170,6 +170,7 @@ export default function App() {
           role: 'assistant',
           text: result.answer,
           citations: result.citations,
+          general: result.general,
           ms: Math.round(performance.now() - startedAt),
           at: Date.now(),
         }

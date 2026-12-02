@@ -109,7 +109,6 @@ export function CommandPalette({ commands, onClose, onAsk }: Props) {
           <span>
             <kbd>↵</kbd> select
           </span>
-          <span className="palette-brand">goML</span>
         </footer>
       </div>
     </div>

@@ -135,7 +135,7 @@ export function Thread(props: Props) {
           </button>
         )}
         {props.dock}
-        <p className="dock-note">Answers cite company policies and any file you attach. Check important details against the source.</p>
+        <p className="dock-note">Check important details against the cited source</p>
       </div>
     </>
   )

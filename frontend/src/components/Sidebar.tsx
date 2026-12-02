@@ -1,6 +1,6 @@
 import { Lock, LoaderCircle, MessageSquare, Moon, PanelLeftClose, Search, SquarePen, Sun, X } from 'lucide-react'
 import type { Policy } from '../lib/api'
-import { fileKind } from '../lib/answer'
+import { documentTitle, fileKind } from '../lib/answer'
 import type { Chat } from '../lib/storage'
 import { GomlLogo, GomlMark } from './Logo'
 
@@ -104,7 +104,7 @@ export function Sidebar(props: Props) {
             {policies.map((policy) => (
               <div className="sb-doc" key={policy.id} title={policy.filename}>
                 <span className="doc-kind">{fileKind(policy.filename)}</span>
-                <span className="sb-doc-name">{policy.filename}</span>
+                <span className="sb-doc-name">{documentTitle(policy.filename)}</span>
               </div>
             ))}
           </div>

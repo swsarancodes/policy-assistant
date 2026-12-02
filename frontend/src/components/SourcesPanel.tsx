@@ -45,7 +45,6 @@ export function SourcesPanel({ message, question, focus, onClose }: Props) {
       <header className="sources-head">
         <div>
           <span className="module-label">
-            <span className="corner" aria-hidden="true" />
             Sources
           </span>
           <h2>{citations.length} cited passage{citations.length === 1 ? '' : 's'}</h2>
@@ -67,7 +66,7 @@ export function SourcesPanel({ message, question, focus, onClose }: Props) {
         </div>
       )}
       <div className="sources-list" ref={listRef}>
-        {insights.sources.map(({ citation, refs, statements }) => {
+        {insights.sources.map(({ citation, refs }) => {
           const open = expanded.has(citation.number) || citation.excerpt.length < 420
           return (
             <section className={`source-card ${citation.number === focus ? 'focused' : ''}`} key={citation.number} data-source={citation.number}>
@@ -83,16 +82,6 @@ export function SourcesPanel({ message, question, focus, onClose }: Props) {
                   </small>
                 </div>
               </header>
-              {statements.length > 0 && (
-                <div className="supports">
-                  <span>Supports</span>
-                  <ul>
-                    {statements.slice(0, 3).map((statement) => (
-                      <li key={statement}>{statement}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
               <blockquote className={`excerpt ${open ? 'open' : ''}`}>{highlight(citation.excerpt, terms)}</blockquote>
               {citation.excerpt.length >= 420 && (
                 <button type="button" className="ghost-btn more" onClick={() => toggle(citation.number)} aria-expanded={open}>

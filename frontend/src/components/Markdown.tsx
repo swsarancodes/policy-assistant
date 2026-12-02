@@ -29,7 +29,7 @@ export function CiteChip({ n, citation, onOpen }: { n: number; citation?: Citati
             {citation.source === 'attachment' ? <em>attached</em> : citation.page ? <em>p.{citation.page}</em> : null}
           </span>
           <span className="cite-pop-body">“{clip(citation.excerpt, 240)}”</span>
-          <span className="cite-pop-foot">Click to inspect source</span>
+          <span className="cite-pop-foot">Open in sources</span>
         </span>
       )}
     </span>

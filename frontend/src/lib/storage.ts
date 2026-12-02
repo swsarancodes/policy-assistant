@@ -10,6 +10,7 @@ export type Message = {
   /** File attached to a user question. Only the name and size are kept; the file itself is never stored. */
   attachment?: { name: string; size: number }
   citations?: Citation[]
+  general?: boolean
   /** Round-trip time for the answer in milliseconds. */
   ms?: number
   error?: 'failed' | 'stopped'

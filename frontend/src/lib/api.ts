@@ -8,7 +8,8 @@ export type Citation = {
   /** "attachment" when the passage came from a file the user attached to the question. */
   source?: 'knowledge_base' | 'attachment'
 }
-export type ChatAnswer = { answer: string; citations: Citation[] }
+/** `general` marks a conversational reply (a greeting, say) that is not drawn from any document. */
+export type ChatAnswer = { answer: string; citations: Citation[]; general?: boolean }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
