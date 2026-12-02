@@ -53,6 +53,20 @@ The first backend start downloads the embedding model, which can take a few minu
 
 The Vite dev server forwards `/api` to the local backend. If port 8000 is taken, run Uvicorn on another port and start the frontend with `API_PROXY_TARGET=http://127.0.0.1:18000 bun run dev`. `VITE_API_BASE_URL` sets a public API base URL at frontend build time.
 
+## Cloudflare Worker API (`worker/`)
+
+The deployable API is a TypeScript Cloudflare Worker with the same endpoints as the Python service (`GET /health`, `GET /documents`, `POST /chat`). It embeds questions with Workers AI (`@cf/baai/bge-large-en-v1.5`, the same model and 1024 dimensions as the vectors in Neon, so nothing is re-indexed), searches Neon, and answers with Bedrock using a Bedrock API key. PDF, DOCX, TXT and Markdown attachments are read in the Worker.
+
+```bash
+cd worker
+bun install
+# .dev.vars (git-ignored): DATABASE_URL_POOLED=... and AWS_BEARER_TOKEN_BEDROCK=...
+bunx wrangler dev --port 8788
+# in frontend/: API_PROXY_TARGET=http://127.0.0.1:8788 bun run dev
+```
+
+Production secrets are set with `bunx wrangler secret put DATABASE_URL_POOLED` and `bunx wrangler secret put AWS_BEARER_TOKEN_BEDROCK`. Setting `COGNITO_USER_POOL_ID` (and `COGNITO_CLIENT_ID`) makes every endpoint except `/health` require a valid Cognito token. Do not deploy without them, because the API would be open to anyone. Set `ALLOWED_ORIGINS` to the frontend's origin. The Python service in `backend/` is still used by administrators to index documents (`scripts/ingest.py`).
+
 ## Limitations
 
 This is a local prototype: **it has no authentication, authorization, document management/versioning or deployment configuration. Do not expose it publicly or index restricted policies until access controls and data handling requirements are in place.** Anyone with API access can query every indexed document and list document names. Questions and retrieved excerpts (including from attached files) are sent to Bedrock for answer generation; check cross-region inference and data residency requirements. Chat history is stored in the browser's localStorage. Citations point to retrieved excerpts and do not guarantee an answer is correct. The similarity threshold (`MIN_SIMILARITY`) and chunking need evaluation on real policies.

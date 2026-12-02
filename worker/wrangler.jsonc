@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "policy-assistant-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "AWS_REGION": "us-east-1",
+    "BEDROCK_MODEL_ID": "us.amazon.ergo-1.0",
+    "MIN_SIMILARITY": "0.40",
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://localhost:5180"
+  }
+}
