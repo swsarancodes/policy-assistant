@@ -9,7 +9,7 @@ Users cannot add documents to the knowledge base. They can attach one file to a 
 - Bun and a Node.js version compatible with Vite.
 - uv and Python 3.12 (uv can install Python).
 - A Neon Postgres database with pgvector.
-- AWS credentials that can invoke the configured Bedrock chat model (answer generation only). For Ergo, use a supported inference profile and region; the default is the US geographic profile in `us-east-2`.
+- AWS credentials that can invoke the configured Bedrock chat model (answer generation only). For Ergo, use a supported inference profile and region; the default is the US geographic profile in `us-east-1`.
 - About 1.2 GB of disk for the embedding model. It downloads once on first start into `~/.cache/fastembed` (set `EMBEDDING_CACHE_DIR` to change), then runs offline on CPU.
 
 Copy `backend/.env.example` to `backend/.env` and configure the Neon URLs, region and model IDs. The local `.env` is ignored by Git. AWS credentials come from the normal AWS SDK credential chain; never put them in frontend variables.

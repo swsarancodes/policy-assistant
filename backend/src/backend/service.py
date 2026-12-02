@@ -1,5 +1,6 @@
 """Document extraction, local embeddings, storage, and grounded answer generation."""
 import io
+import logging
 import math
 import os
 import re
@@ -17,6 +18,7 @@ from psycopg.rows import dict_row
 from pypdf import PdfReader
 
 load_dotenv()
+log = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_CHUNKS = 300
 # Attachments are read per question and never stored, so they are kept small enough to answer quickly.
@@ -54,7 +56,7 @@ class DocumentError(ValueError):
 
 @lru_cache(maxsize=1)
 def bedrock():
-    return boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-2"),
+    return boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-1"),
                         config=Config(retries={"max_attempts": 5, "mode": "adaptive"}, connect_timeout=10, read_timeout=120))
 
 
@@ -193,8 +195,10 @@ def answer(question: str, attachment: tuple[str, bytes] | None = None) -> dict:
     response = bedrock().converse(modelId=os.getenv("BEDROCK_MODEL_ID", "us.amazon.ergo-1.0"),
         system=[{"text": SYSTEM_PROMPT}],
         messages=[{"role": "user", "content": [{"text": f"Question: {question}\n\nExcerpts:\n{sources}"}]}],
-        inferenceConfig={"maxTokens": 1500, "temperature": 0})
+        # Ergo rejects the temperature field; omit it for portability across the configured model.
+        inferenceConfig={"maxTokens": 3000})
     if response.get("stopReason") != "end_turn":
+        log.warning("Bedrock stopped early: %s (usage %s)", response.get("stopReason"), response.get("usage"))
         raise ValueError("Model did not finish producing an answer")
     text = "\n".join(block["text"] for block in response["output"]["message"]["content"] if "text" in block).strip()
     references = [int(n) for n in re.findall(r"\[(\d+)\]", text)]

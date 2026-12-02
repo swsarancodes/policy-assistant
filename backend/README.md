@@ -45,7 +45,8 @@ Knowledge-base retrieval is `ORDER BY embedding <=> query LIMIT 6`, then filtere
 are ranked in memory against the same query vector and interleaved after the
 knowledge-base results.
 
-Answers use Bedrock `Converse` with `temperature=0`, `maxTokens=1500`, and a system
+Answers use Bedrock `Converse` with `maxTokens=3000` (temperature is omitted because the
+configured Ergo model rejects it), and a system
 prompt requiring `[n]` citations and forbidding outside knowledge. The response is
 rejected if `stopReason != "end_turn"`, if it cites a number outside the retrieved set,
 or if it contains no citation at all.
