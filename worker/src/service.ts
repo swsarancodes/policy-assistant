@@ -111,7 +111,7 @@ export async function answer(env: Env, question: string, attachment: { filename:
   const sources = rows
     .map((r, i) => `[${i + 1}] ${r.source === 'attachment' ? 'Attached document' : 'Policy document'}: ${r.filename}; Page: ${r.page ?? 'not available'}\n${r.content}`)
     .join('\n\n')
-  const text = await timed(timings, 'bedrock', () => converse(env, SYSTEM_PROMPT, `Question: ${question}\n\nExcerpts:\n${sources}`, 1500))
+  const text = await timed(timings, 'bedrock', () => converse(env, SYSTEM_PROMPT, `Question: ${question}\n\nExcerpts:\n${sources}`, 4000))
   if (text.includes(NO_MATCH)) return { answer: NOT_FOUND, citations: [] }
   const references = [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]))
   if (!text || references.some((n) => n < 1 || n > rows.length)) throw new Error('Model returned invalid citations')

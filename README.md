@@ -71,7 +71,7 @@ Production secrets are set with `bunx wrangler secret put DATABASE_URL_POOLED` a
 
 - **API:** `worker/` on Cloudflare Workers, `https://policy-assistant-api.gomlatyics.workers.dev`. Deploy with `bunx wrangler deploy`. Secrets (`DATABASE_URL_POOLED`, `AWS_BEARER_TOKEN_BEDROCK`) are set with `bunx wrangler secret put`. `ALLOWED_ORIGINS` in `worker/wrangler.jsonc` lists the sites allowed to call it.
 - **Frontend:** AWS Amplify Hosting (app `policy-assistant`, branch `main`), `https://main.ddcfe7uhp01yi.amplifyapp.com`. Build with `VITE_API_BASE_URL=<worker url> bun run build`, zip `frontend/dist`, then upload it with `aws amplify create-deployment` and `start-deployment`.
-- **Answer model:** `BEDROCK_MODEL_ID` in `worker/wrangler.jsonc` is `us.anthropic.claude-haiku-5-5`, which answers in about 4 to 7 seconds. Amazon Ergo (`us.amazon.ergo-1.0`) reasons privately before every reply and took 16 to 40 seconds. Every `/chat` response includes a `Server-Timing` header with the time spent in embedding, database and Bedrock.
+- **Answer model:** Amazon Ergo (`us.amazon.ergo-1.0`) via `BEDROCK_MODEL_ID` in `worker/wrangler.jsonc`. Ergo reasons privately before every reply, so answers take about 15 to 40 seconds. Every `/chat` response includes a `Server-Timing` header with the time spent in embedding, database and Bedrock.
 - **Sign-in is not enabled.** Anyone with the URL can ask questions, which uses Bedrock quota. The Worker supports Cognito sign-in once `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are set.
 
 ## Limitations
