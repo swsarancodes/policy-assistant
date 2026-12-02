@@ -19,6 +19,9 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
+# Local policy source files (company documents are not committed)
+policies/
+
 # Logs and caches
 *.log
 .oxlintcache

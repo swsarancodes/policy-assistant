@@ -13,7 +13,6 @@ from botocore.config import Config
 from docx import Document
 from dotenv import load_dotenv
 from fastembed import TextEmbedding
-from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 from pypdf import PdfReader
 
@@ -29,7 +28,7 @@ CHUNK_OVERLAP = 200
 
 # Must match policy_assistant.chunks.embedding (vector(1024)). Changing the model requires re-indexing.
 EMBEDDING_DIMENSIONS = 1024
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "mixedbread-ai/mxbai-embed-large-v1")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-large-en-v1.5")
 # Retrieval-tuned models expect this instruction in front of search queries (not in front of documents).
 QUERY_PREFIXES = {
     "mixedbread-ai/mxbai-embed-large-v1": "Represent this sentence for searching relevant passages: ",
@@ -67,9 +66,9 @@ def embedder():
 
 
 def connection():
-    conn = psycopg.connect(os.environ.get("DATABASE_URL_POOLED") or os.environ["DATABASE_URL"], row_factory=dict_row)
-    register_vector(conn)
-    return conn
+    # Vectors are sent as text with an explicit ::vector cast, so no client-side
+    # type registration is needed. register_vector() costs ~4s per connection here.
+    return psycopg.connect(os.environ.get("DATABASE_URL_POOLED") or os.environ["DATABASE_URL"], row_factory=dict_row)
 
 
 def extract(filename: str, content: bytes) -> list[tuple[int | None, str]]:

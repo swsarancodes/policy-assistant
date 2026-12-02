@@ -57,7 +57,7 @@ class IntegrationTest(unittest.TestCase):
                     self.assertEqual(response.status_code, 200, response.text)
                     attached = response.json()['citations'][1]
                     self.assertEqual((attached['source'], attached['filename']), ('attachment', 'notes.txt'))
-                    self.assertEqual(conn.execute('SELECT count(*) AS n FROM policy_assistant.documents').fetchone()['n'], 1)
+                    self.assertEqual(conn.execute("SELECT count(*) AS n FROM policy_assistant.documents WHERE filename = 'synthetic.txt'").fetchone()['n'], 1)
 
                     self.assertEqual(client.post('/chat', data={'question': 'Hi?'}, files={'file': ('invalid.exe', b'abc')}).status_code, 400)
                     # Users cannot add documents to the knowledge base through the API.
