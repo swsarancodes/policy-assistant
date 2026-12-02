@@ -67,6 +67,12 @@ bunx wrangler dev --port 8788
 
 Production secrets are set with `bunx wrangler secret put DATABASE_URL_POOLED` and `bunx wrangler secret put AWS_BEARER_TOKEN_BEDROCK`. Setting `COGNITO_USER_POOL_ID` (and `COGNITO_CLIENT_ID`) makes every endpoint except `/health` require a valid Cognito token. Do not deploy without them, because the API would be open to anyone. Set `ALLOWED_ORIGINS` to the frontend's origin. The Python service in `backend/` is still used by administrators to index documents (`scripts/ingest.py`).
 
+## Deployment
+
+- **API:** `worker/` on Cloudflare Workers, `https://policy-assistant-api.gomlatyics.workers.dev`. Deploy with `bunx wrangler deploy`. Secrets (`DATABASE_URL_POOLED`, `AWS_BEARER_TOKEN_BEDROCK`) are set with `bunx wrangler secret put`. `ALLOWED_ORIGINS` in `worker/wrangler.jsonc` lists the sites allowed to call it.
+- **Frontend:** AWS Amplify Hosting (app `policy-assistant`, branch `main`), `https://main.ddcfe7uhp01yi.amplifyapp.com`. Build with `VITE_API_BASE_URL=<worker url> bun run build`, zip `frontend/dist`, then upload it with `aws amplify create-deployment` and `start-deployment`.
+- **Sign-in is not enabled.** Anyone with the URL can ask questions, which uses Bedrock quota. The Worker supports Cognito sign-in once `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are set.
+
 ## Limitations
 
 This is a local prototype: **it has no authentication, authorization, document management/versioning or deployment configuration. Do not expose it publicly or index restricted policies until access controls and data handling requirements are in place.** Anyone with API access can query every indexed document and list document names. Questions and retrieved excerpts (including from attached files) are sent to Bedrock for answer generation; check cross-region inference and data residency requirements. Chat history is stored in the browser's localStorage. Citations point to retrieved excerpts and do not guarantee an answer is correct. The similarity threshold (`MIN_SIMILARITY`) and chunking need evaluation on real policies.
