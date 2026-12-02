@@ -5,9 +5,11 @@
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI" },
+  // Run near Neon and Bedrock (us-east) so the several round trips per question are short.
+  "placement": { "mode": "smart" },
   "vars": {
     "AWS_REGION": "us-east-1",
-    "BEDROCK_MODEL_ID": "us.amazon.ergo-1.0",
+    "BEDROCK_MODEL_ID": "us.anthropic.claude-haiku-5-5",
     "MIN_SIMILARITY": "0.40",
     "ALLOWED_ORIGINS": "https://main.ddcfe7uhp01yi.amplifyapp.com,http://localhost:5173,http://localhost:5180"
   }

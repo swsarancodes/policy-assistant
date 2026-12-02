@@ -17,7 +17,8 @@ export function useReveal(text: string, enabled: boolean, onDone?: () => void) {
   useEffect(() => {
     if (!animating) return
     const start = performance.now()
-    const duration = Math.min(2200, Math.max(650, text.length * 5))
+    // The answer has already arrived, so keep the reveal brief.
+    const duration = Math.min(700, Math.max(250, text.length * 0.8))
     let frame = 0
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration)

@@ -74,9 +74,9 @@ export default function App() {
   /* ---------- backend connection ---------- */
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const health = await api.health(signal)
+      const [health, documents] = await Promise.all([api.health(signal), api.documents(signal)])
       if (health.status !== 'ok') throw new Error('Unexpected health response')
-      setPolicies(await api.documents(signal))
+      setPolicies(documents)
       setStatus('connected')
     } catch {
       if (!signal?.aborted) setStatus('offline')

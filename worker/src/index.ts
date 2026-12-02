@@ -7,7 +7,7 @@ function cors(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('origin')
   const allowed = env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
   return origin && allowed.includes(origin)
-    ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'origin' }
+    ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', 'access-control-expose-headers': 'server-timing', vary: 'origin' }
     : { vary: 'origin' }
 }
 
@@ -36,7 +36,11 @@ async function route(request: Request, env: Env): Promise<Response> {
         if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return error(400, 'Attached file must be between 1 byte and 10 MB.')
         attachment = { filename: file.name.split(/[\\/]/).pop() ?? file.name, raw: await file.arrayBuffer() }
       }
-      return Response.json(await service.answer(env, question, attachment))
+      const timings: service.Timings = {}
+      const started = Date.now()
+      const result = await service.answer(env, question, attachment, timings)
+      timings.total = Date.now() - started
+      return Response.json(result, { headers: { 'server-timing': Object.entries(timings).map(([name, ms]) => `${name};dur=${ms}`).join(', ') } })
     }
     return error(404, 'Not found.')
   } catch (cause) {
