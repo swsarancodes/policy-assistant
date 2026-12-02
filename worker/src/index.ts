@@ -38,9 +38,28 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       const timings: service.Timings = {}
       const started = Date.now()
-      const result = await service.answer(env, question, attachment, timings)
-      timings.total = Date.now() - started
-      return Response.json(result, { headers: { 'server-timing': Object.entries(timings).map(([name, ms]) => `${name};dur=${ms}`).join(', ') } })
+      const prepared = await service.prepare(env, question, attachment, timings)
+      const header = () => Object.entries({ ...timings, total: Date.now() - started }).map(([name, ms]) => `${name};dur=${ms}`).join(', ')
+      if ('final' in prepared || !request.headers.get('accept')?.includes('text/event-stream')) {
+        const result = await service.complete(env, prepared)
+        return Response.json(result, { headers: { 'server-timing': header() } })
+      }
+      // Stream the answer word by word as server-sent events.
+      const encoder = new TextEncoder()
+      const body = new ReadableStream({
+        async start(controller) {
+          const send = (message: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(message)}\n\n`))
+          try {
+            for await (const message of service.generate(env, prepared)) send(message)
+          } catch (cause) {
+            console.error('Streaming answer failed', cause)
+            send({ type: 'error', detail: 'The assistant could not answer right now. Please try again in a moment.' })
+          } finally {
+            controller.close()
+          }
+        },
+      })
+      return new Response(body, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', 'server-timing': header() } })
     }
     return error(404, 'Not found.')
   } catch (cause) {

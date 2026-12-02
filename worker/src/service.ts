@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless'
-import { converse } from './bedrock'
+import { converse, converseStream } from './bedrock'
 import { ATTACHMENT_PASSAGES, MAX_ATTACHMENT_CHUNKS, chunks, extract, type Page } from './documents'
 import { cosine, embedDocuments, embedQuery } from './embeddings'
 import { DocumentError, type Env } from './env'
@@ -82,7 +82,10 @@ async function timed<T>(timings: Timings, name: string, step: () => Promise<T>):
   }
 }
 
-export async function answer(env: Env, question: string, attachment: { filename: string; raw: ArrayBuffer } | null, timings: Timings = {}): Promise<ChatAnswer> {
+export type Prepared = { final: ChatAnswer } | { rows: Passage[]; prompt: string }
+
+/** Embeds the question, finds passages and builds the prompt. Replies that need no model call come back as `final`. */
+export async function prepare(env: Env, question: string, attachment: { filename: string; raw: ArrayBuffer } | null, timings: Timings = {}): Promise<Prepared> {
   const db = sql(env)
   const vector = await timed(timings, 'embed', () => embedQuery(env, question))
   const literal = vectorLiteral(vector)
@@ -96,7 +99,7 @@ export async function answer(env: Env, question: string, attachment: { filename:
     ),
   )
   if (!found.length && !attachment) {
-    return { answer: 'The company knowledge base is empty. An administrator needs to add policy documents first.', citations: [] }
+    return { final: { answer: 'The company knowledge base is empty. An administrator needs to add policy documents first.', citations: [] } }
   }
   const minimum = Number(env.MIN_SIMILARITY)
   const rows: Passage[] = []
@@ -106,12 +109,15 @@ export async function answer(env: Env, question: string, attachment: { filename:
     }
   }
   if (attachment) rows.push(...(await attachmentPassages(env, attachment.filename, attachment.raw, vector)))
-  if (!rows.length) return conversational(env, question, timings)
-
+  if (!rows.length) return { final: await conversational(env, question, timings) }
   const sources = rows
     .map((r, i) => `[${i + 1}] ${r.source === 'attachment' ? 'Attached document' : 'Policy document'}: ${r.filename}; Page: ${r.page ?? 'not available'}\n${r.content}`)
     .join('\n\n')
-  const text = await timed(timings, 'bedrock', () => converse(env, SYSTEM_PROMPT, `Question: ${question}\n\nExcerpts:\n${sources}`, 4000))
+  return { rows, prompt: `Question: ${question}\n\nExcerpts:\n${sources}` }
+}
+
+/** Turns the model's text into the API answer: checks citations and tells grounded answers from greetings. */
+function finalize(text: string, rows: Passage[]): ChatAnswer {
   if (text.includes(NO_MATCH)) return { answer: NOT_FOUND, citations: [] }
   const references = [...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]))
   if (!text || references.some((n) => n < 1 || n > rows.length)) throw new Error('Model returned invalid citations')
@@ -121,4 +127,51 @@ export async function answer(env: Env, question: string, attachment: { filename:
     .sort((a, b) => a - b)
     .map((n): Citation => ({ number: n, document_id: rows[n - 1].document_id, filename: rows[n - 1].filename, page: rows[n - 1].page, excerpt: rows[n - 1].content, source: rows[n - 1].source }))
   return { answer: text, citations }
+}
+
+/** The whole answer in one response, for callers that do not stream. */
+export async function complete(env: Env, prepared: Prepared): Promise<ChatAnswer> {
+  if ('final' in prepared) return prepared.final
+  return finalize(await converse(env, SYSTEM_PROMPT, prepared.prompt, 4000), prepared.rows)
+}
+
+export type StreamMessage = { type: 'delta'; text: string } | ({ type: 'done' } & ChatAnswer)
+
+/**
+ * Streams the answer as the model writes it. A reply that begins with the no-match marker is held back,
+ * so the marker is never shown. The model sometimes spends its whole budget thinking and writes nothing, so that is retried.
+ */
+export async function* generate(env: Env, prepared: { rows: Passage[]; prompt: string }): AsyncGenerator<StreamMessage> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    let text = ''
+    let sent = 0
+    let stop = ''
+    for await (const event of converseStream(env, SYSTEM_PROMPT, prepared.prompt, 4000)) {
+      if (event.type === 'stop') {
+        stop = event.reason
+        continue
+      }
+      text += event.text
+      const lead = text.trimStart()
+      // Hold the first characters while they could still turn out to be the no-match marker.
+      if (lead.length < NO_MATCH.length && NO_MATCH.startsWith(lead)) continue
+      if (lead.startsWith(NO_MATCH)) continue
+      yield { type: 'delta', text: text.slice(sent) }
+      sent = text.length
+    }
+    let final = text.trim()
+    if (!final && attempt < 3) {
+      console.warn('Bedrock stream returned no text, retrying', stop)
+      continue
+    }
+    if (stop === 'max_tokens' && final) {
+      const cut = final.lastIndexOf('\n\n')
+      if (cut > final.length / 2) final = final.slice(0, cut).trim()
+    } else if (stop !== 'end_turn' && !final) {
+      throw new Error('Model did not finish producing an answer')
+    }
+    if (sent < text.length && !final.includes(NO_MATCH)) yield { type: 'delta', text: text.slice(sent) }
+    yield { type: 'done', ...finalize(final, prepared.rows) }
+    return
+  }
 }

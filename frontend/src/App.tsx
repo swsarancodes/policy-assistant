@@ -15,6 +15,7 @@ import { Toasts, type Toast } from './components/Toasts'
 type Theme = 'light' | 'dark'
 type Pending = { chatId: string; startedAt: number; attachment: string | null }
 type SourceView = { messageId: string; focus?: number }
+type Streaming = { chatId: string; text: string; messageId: string | null }
 /** `fromComposer` sends the composer's draft and attachment and clears them. Other callers pass `file` explicitly. */
 type AskOptions = { base?: string; retryChatId?: string; removeId?: string; file?: File | null; fromComposer?: boolean }
 
@@ -39,6 +40,7 @@ export default function App() {
   const [attachment, setAttachment] = useState<File | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [freshId, setFreshId] = useState<string | null>(null)
+  const [partial, setPartial] = useState<Streaming | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [sourceView, setSourceView] = useState<SourceView | null>(null)
   const [palette, setPalette] = useState(false)
@@ -164,7 +166,11 @@ export default function App() {
       const startedAt = performance.now()
       setPending({ chatId, startedAt, attachment: file?.name ?? null })
       try {
-        const result = await api.ask(question, file, controller.signal)
+        let streamed = false
+        const result = await api.askStream(question, file, controller.signal, (text) => {
+          streamed = true
+          setPartial({ chatId, text, messageId: null })
+        })
         const message: Message = {
           id: newId(),
           role: 'assistant',
@@ -175,8 +181,13 @@ export default function App() {
           at: Date.now(),
         }
         append(chatId, message)
-        setFreshId(message.id)
+        if (streamed) {
+          // Keep revealing the streamed text; the finished message replaces it once the reveal has caught up.
+          setPartial({ chatId, text: result.answer, messageId: message.id })
+          setTimeout(() => setPartial((current) => (current?.messageId === message.id ? null : current)), 8000)
+        } else setFreshId(message.id)
       } catch (error) {
+        setPartial(null)
         const stopped = isAbortError(error) || controller.signal.aborted
         append(chatId, {
           id: newId(),
@@ -442,6 +453,8 @@ export default function App() {
             pendingStartedAt={pending && pending.chatId === activeChat.id ? pending.startedAt : null}
             pendingAttachment={pending?.attachment ?? null}
             freshId={freshId}
+            partial={partial && partial.chatId === activeChat.id ? partial : null}
+            onStreamed={() => setPartial(null)}
             busy={busy}
             dock={composer('dock')}
             banner={

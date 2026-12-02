@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ArrowDown, FileText } from 'lucide-react'
 import { formatBytes } from '../lib/api'
 import type { Chat } from '../lib/storage'
-import { AnswerCanvas } from './AnswerCanvas'
+import { AnswerCanvas, StreamingAnswer } from './AnswerCanvas'
 import { ThinkingTrace } from './ThinkingTrace'
 
 type Props = {
@@ -21,6 +21,9 @@ type Props = {
   onAttach: () => void
   onRephrase: (text: string) => void
   onStop: () => void
+  /** The answer being revealed. Once `messageId` is set the finished message is held back until the reveal catches up. */
+  partial: { text: string; messageId: string | null } | null
+  onStreamed: () => void
 }
 
 export function Thread(props: Props) {
@@ -82,6 +85,7 @@ export function Thread(props: Props) {
         <div className="thread" ref={content} aria-live="polite">
           {props.banner}
           {chat.messages.map((message, index) => {
+            if (props.partial?.messageId === message.id) return null
             if (message.role === 'user') {
               return (
                 <div className="turn user" key={message.id}>
@@ -120,7 +124,8 @@ export function Thread(props: Props) {
               />
             )
           })}
-          {pendingStartedAt !== null && <ThinkingTrace startedAt={pendingStartedAt} attachment={props.pendingAttachment} onStop={props.onStop} />}
+          {props.partial && <StreamingAnswer text={props.partial.text} finished={props.partial.messageId !== null} onCaughtUp={props.onStreamed} />}
+          {pendingStartedAt !== null && !props.partial && <ThinkingTrace startedAt={pendingStartedAt} attachment={props.pendingAttachment} onStop={props.onStop} />}
         </div>
       </div>
       <div className="dock">

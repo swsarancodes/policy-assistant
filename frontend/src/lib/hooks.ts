@@ -17,8 +17,8 @@ export function useReveal(text: string, enabled: boolean, onDone?: () => void) {
   useEffect(() => {
     if (!animating) return
     const start = performance.now()
-    // The answer has already arrived, so keep the reveal brief.
-    const duration = Math.min(700, Math.max(250, text.length * 0.8))
+    // Word by word at a natural pace: about 45 words a second, and never longer than 2.5 seconds.
+    const duration = Math.min(2500, Math.max(400, (text.split(/\s+/).length / 45) * 1000))
     let frame = 0
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration)
@@ -42,4 +42,60 @@ export function useElapsed(startedAt: number) {
     return () => clearInterval(timer)
   }, [startedAt])
   return elapsed
+}
+
+const WORD = /\s*\S+/y
+
+function advanceWords(text: string, from: number, count: number) {
+  WORD.lastIndex = from
+  let at = from
+  for (let i = 0; i < count; i++) {
+    const match = WORD.exec(text)
+    if (!match) break
+    at = WORD.lastIndex
+  }
+  return at
+}
+
+/**
+ * Releases `target` word by word. It keeps a steady pace of about 45 words a second and speeds up when a lot of text
+ * has arrived at once, so a full answer never takes more than about 2.5 seconds to appear.
+ * Once `finished` and everything is shown, `onCaughtUp` fires once.
+ */
+export function useSmoothText(target: string, finished: boolean, onCaughtUp: () => void) {
+  const [shown, setShown] = useState(() => (reducedMotion() ? target.length : 0))
+  const state = useRef({ target, finished, onCaughtUp, at: shown, carry: 0, fired: false })
+  useEffect(() => {
+    Object.assign(state.current, { target, finished, onCaughtUp })
+  })
+  useEffect(() => {
+    let frame = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const s = state.current
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      if (s.at > s.target.length) {
+        s.at = s.target.length
+        setShown(s.at)
+      }
+      if (s.at < s.target.length) {
+        const backlog = s.target.slice(s.at).split(/\s+/).filter(Boolean).length
+        s.carry += Math.max(45, backlog / 2.5) * dt
+        const whole = Math.floor(s.carry)
+        if (whole) {
+          s.carry -= whole
+          s.at = advanceWords(s.target, s.at, whole)
+          setShown(s.at)
+        }
+      } else if (s.finished && !s.fired) {
+        s.fired = true
+        s.onCaughtUp()
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return target.slice(0, shown)
 }

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronRight, Copy, FileSearch, Info, Paperclip, RotateCcw, Sparkles } from 'lucide-react'
 import { analyze, documentTitle, parseBlocks, plainAnswer } from '../lib/answer'
-import { useReveal } from '../lib/hooks'
+import type { Citation } from '../lib/api'
+import { useReveal, useSmoothText } from '../lib/hooks'
 import type { Message } from '../lib/storage'
 import { GomlMark } from './Logo'
 import { Markdown } from './Markdown'
@@ -129,5 +130,26 @@ function TurnMeta({ ms, live }: { ms?: number; live?: boolean }) {
       {live && <span className="turn-dim">Writing…</span>}
       {ms !== undefined && <span className="turn-dim">{(ms / 1000).toFixed(1)}s</span>}
     </header>
+  )
+}
+
+/** The answer while it is being written, shown word by word. Citation chips appear as their markers do. */
+export function StreamingAnswer({ text, finished, onCaughtUp }: { text: string; finished: boolean; onCaughtUp: () => void }) {
+  const shown = useSmoothText(text, finished, onCaughtUp)
+  const blocks = useMemo(() => parseBlocks(shown), [shown])
+  const citations = useMemo(
+    () =>
+      [...new Set([...shown.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))].map(
+        (n): Citation => ({ number: n, document_id: '', filename: '', page: null, excerpt: '', source: 'knowledge_base' }),
+      ),
+    [shown],
+  )
+  return (
+    <article className="turn assistant">
+      <TurnMeta />
+      <div className={`answer ${finished && shown.length >= text.length ? 'is-done' : 'is-writing'}`}>
+        <Markdown blocks={blocks} citations={citations} onCite={() => {}} />
+      </div>
+    </article>
   )
 }

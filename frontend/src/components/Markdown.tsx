@@ -21,7 +21,7 @@ export function CiteChip({ n, citation, onOpen }: { n: number; citation?: Citati
       >
         {n}
       </button>
-      {citation && (
+      {citation?.excerpt && (
         <span className="cite-pop" role="tooltip">
           <span className="cite-pop-head">
             <FileText size={12} />
