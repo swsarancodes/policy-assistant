@@ -4,9 +4,9 @@ type ConverseResponse = { stopReason?: string; output: { message: { content: { t
 
 /** Calls Bedrock's Converse API with a Bedrock API key. Ergo rejects `temperature`, so only maxTokens is sent. */
 export async function converse(env: Env, system: string, content: string, maxTokens: number): Promise<string> {
-  // The model occasionally spends its whole budget on hidden reasoning and writes nothing. That is intermittent, so retry once.
+  // The model occasionally spends its whole budget on hidden reasoning and writes nothing. That is intermittent, so retry up to twice.
   for (let attempt = 1; ; attempt++) {
-    const text = await converseOnce(env, system, content, maxTokens, attempt < 2)
+    const text = await converseOnce(env, system, content, maxTokens, attempt < 3)
     if (text !== null) return text
   }
 }

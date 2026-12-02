@@ -60,7 +60,7 @@ async function attachmentPassages(env: Env, filename: string, raw: ArrayBuffer, 
 
 /** Replies to greetings and general questions. Nothing here is grounded, so it carries no citations. */
 async function conversational(env: Env, question: string): Promise<ChatAnswer> {
-  const text = await converse(env, CHAT_PROMPT, question, 400)
+  const text = await converse(env, CHAT_PROMPT, question, 1500)
   if (!text || text.includes(NO_MATCH)) return { answer: NOT_FOUND, citations: [] }
   return { answer: text, citations: [], general: true }
 }
