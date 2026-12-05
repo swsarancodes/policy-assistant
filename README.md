@@ -1,5 +1,38 @@
 # Policy Assistant
 
+**Live app:** https://main.ddcfe7uhp01yi.amplifyapp.com  
+**Built for:** AWS Builder Center *Amplify Your Ideas* hackathon — category **#workplace-efficiency**
+
+![Policy Assistant answering a leave question with inline citations](docs/img/live-app.png)
+
+Ask an HR question in plain language and get a short answer where every claim links to the exact policy
+passage behind it. The app answers only from the indexed documents, refuses questions the documents do not
+cover, and never stores the file a user attaches.
+
+| Piece | What it runs on |
+| --- | --- |
+| Web app (React + Vite) | AWS Amplify Hosting, free Basic plan |
+| API (TypeScript, streaming SSE) | Cloudflare Worker |
+| Retrieval (pgvector) | Neon Postgres |
+| Embeddings (`bge-large-en-v1.5`, 1024 dims) | Workers AI |
+| Answers (grounded + cited) | Amazon Ergo (`us.amazon.ergo-1.0`) on Amazon Bedrock |
+
+![AWS Amplify console: policy-assistant app deployed on the main branch](docs/img/amplify-console.png)
+
+## Install the Amplify skill (Agent Toolkit)
+
+The app runs on AWS Amplify. The Amplify skill from the Agent Toolkit for AWS is installed in this
+environment and documents the deployment flow used here:
+
+```bash
+aws agent-toolkit add-skill --skill-name aws-amplify
+aws agent-toolkit list-installed-skills   # shows aws-amplify v3
+```
+
+![Agent Toolkit proof: aws-amplify v3 installed for Claude Code, Cursor, Kiro, Cline, Pi and Codex](docs/img/agent-toolkit-proof.png)
+
+---
+
 A local prototype for asking questions about company policies and getting cited answers. The React/Vite frontend calls a FastAPI service. Policy documents are indexed by administrators, embedded with a **local** embedding model (fastembed/ONNX, `BAAI/bge-large-en-v1.5`, 1024 dimensions, no AWS), stored in Neon Postgres with pgvector, and answered by Amazon Ergo on Bedrock using the retrieved excerpts.
 
 Users cannot add documents to the knowledge base. They can attach one file to a question; it is read in memory for that question only and never stored.
