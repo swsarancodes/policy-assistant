@@ -74,6 +74,10 @@ If you are building with the new Amplify, install the Amplify skill from the Age
 
 *Template: Distracted Boyfriend via [Imgflip](https://imgflip.com/memetemplates).*
 
+## The test I'd add next
+
+Upload two versions of the same leave policy with different effective dates. Right now the assistant cites whichever passages match the question best; it does not read an effective date, so it could quote the superseded version, mix both, and would not flag the conflict. The fix is metadata, not prompting: store effective_date and supersedes on each document, filter retrieval to the date in question, and show a conflict notice that asks which version applies. I would add that before calling this production-ready for HR.
+
 ## What it costs to run
 
 The fixed cost is effectively zero:
