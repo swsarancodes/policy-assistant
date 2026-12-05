@@ -30,7 +30,7 @@ aws agent-toolkit add-skill --skill-name aws-amplify
 
 The skill gave my agent the tested commands for the new Amplify instead of making it guess: create the app, upload a build, start a deployment, read the deployed URL. Instead of hand-wiring a host, I zipped `frontend/dist` and shipped it with `aws amplify create-deployment` and `start-deployment`. The Basic plan is $0 a month with no time limit, so hosting was never the bottleneck. The app was reachable at a shareable HTTPS URL within minutes.
 
-![Agent Toolkit proof: the Amplify skill installed for Claude Code, Cursor, Kiro, Cline, Pi and Codex](assets/agent-toolkit-proof.png)
+![Agent Toolkit proof: the Amplify skill installed for Claude Code, Cursor, Kiro, Cline, Pi and Codex](img/agent-toolkit-proof.png)
 
 ## Why it matters
 
@@ -44,7 +44,7 @@ The surprise was the shape of Ergo's latency. On the standard endpoint it reason
 
 The second insight was quieter but more useful. Because indexing and questions both used `bge-large-en-v1.5`, moving the API to an edge worker in the evening required zero re-indexing. The embedding model was the seam that let the architecture change without touching the data.
 
-![Ergo latency meme](assets/meme-ergo-latency.jpg)
+![Ergo latency meme](img/meme-ergo-card.jpg)
 
 *Template: Waiting Skeleton via [Imgflip](https://imgflip.com/memetemplates).*
 
@@ -54,7 +54,7 @@ Start from a tested pattern, not an empty repo. I began from AI Matic's RAG code
 
 If you are building with the new Amplify, install the Amplify skill from the Agent Toolkit before you write code. The APIs describe themselves, and the skill gives the agent tested ways to finish each task, so it retries less and stops inventing commands.
 
-![Grounding meme](assets/meme-drake-grounding.jpg)
+![Grounding meme](img/meme-drake-card.jpg)
 
 *Template: Drake Hotline Bling via [Imgflip](https://imgflip.com/memetemplates).*
 
@@ -70,7 +70,7 @@ If you are building with the new Amplify, install the Amplify skill from the Age
 
 **Add sign-in before launch, not after.** The worker supports Cognito sign-in, but I shipped with it off so I could test quickly. If I did this again, authentication would be the first thing I enabled, because an open endpoint spends real Bedrock quota.
 
-![Distracted meme](assets/meme-distracted-policy.jpg)
+![Distracted meme](img/meme-distracted-card.jpg)
 
 *Template: Distracted Boyfriend via [Imgflip](https://imgflip.com/memetemplates).*
 

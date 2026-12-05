@@ -1,7 +1,9 @@
 # Policy Assistant
 
 **Live app:** https://main.ddcfe7uhp01yi.amplifyapp.com  
-**Built for:** AWS Builder Center *Amplify Your Ideas* hackathon — category **#workplace-efficiency**
+**Built for:** AWS Builder Center *Amplify Your Ideas* hackathon — category **#workplace-efficiency**  
+**Write-up:** https://builder.aws.com/content/3N38ny40ggTakRuoOiuQcTR87qA/i-built-a-cited-hr-policy-assistant-on-aws-amplify-in-one-afternoon  
+**Demo video (30s):** https://github.com/swsarancodes/policy-assistant/releases/download/demo/aimaticamplifyergo.exp.mp4
 
 ![Policy Assistant answering a leave question with inline citations](docs/img/live-app.png)
 
